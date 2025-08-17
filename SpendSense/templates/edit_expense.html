@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Expense - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>
+                    Edit Expense
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="expenseForm">
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">Amount *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" 
+                                   class="form-control" 
+                                   id="amount" 
+                                   name="amount" 
+                                   step="0.01" 
+                                   min="0.01" 
+                                   required
+                                   placeholder="0.00"
+                                   value="{{ expense.amount }}">
+                        </div>
+                        <div class="form-text">Enter the expense amount in dollars</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description *</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="description" 
+                               name="description" 
+                               required
+                               maxlength="200"
+                               placeholder="What did you spend money on?"
+                               value="{{ expense.description }}">
+                        <div class="form-text">Brief description of the expense</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Category *</label>
+                        <select class="form-select" id="category" name="category" required>
+                            <option value="">Select a category</option>
+                            {% for category in categories %}
+                                <option value="{{ category }}" 
+                                        {% if category == expense.category %}selected{% endif %}>
+                                    {{ category }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Choose the most appropriate category</div>
+                    </div>
+
+
+
+                    <div class="mb-4">
+                        <label for="date" class="form-label">Date *</label>
+                        <input type="date" 
+                               class="form-control" 
+                               id="date" 
+                               name="date" 
+                               required
+                               value="{{ expense.date.strftime('%Y-%m-%d') }}">
+                        <div class="form-text">When did this expense occur?</div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i>
+                            Back to Expenses
+                        </a>
+                        <div>
+                            <button type="button" 
+                                    class="btn btn-outline-danger me-2"
+                                    onclick="confirmDelete({{ expense.id }}, '{{ expense.description }}')">
+                                <i class="fas fa-trash me-1"></i>
+                                Delete
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>
+                                Update Expense
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Expense History -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-history me-2"></i>
+                    Expense Details
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-sm-6">
+                        <strong>Created:</strong><br>
+                        <small class="text-muted">
+                            {{ expense.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                        </small>
+                    </div>
+                    <div class="col-sm-6">
+                        <strong>Last Updated:</strong><br>
+                        <small class="text-muted">
+                            {{ expense.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete this expense?</p>
+                <p><strong id="expenseToDelete"></strong></p>
+                <p class="text-warning">
+                    <i class="fas fa-exclamation-triangle me-1"></i>
+                    This action cannot be undone.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a href="#" id="confirmDeleteBtn" class="btn btn-danger">Delete Expense</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Set max date to today
+document.addEventListener('DOMContentLoaded', function() {
+    const dateInput = document.getElementById('date');
+    dateInput.max = new Date().toISOString().split('T')[0];
+});
+
+// Form validation
+document.getElementById('expenseForm').addEventListener('submit', function(e) {
+    const amount = document.getElementById('amount').value;
+    const description = document.getElementById('description').value.trim();
+    const category = document.getElementById('category').value;
+    
+    if (amount <= 0) {
+        e.preventDefault();
+        alert('Please enter a valid amount greater than 0');
+        return;
+    }
+    
+    if (!description) {
+        e.preventDefault();
+        alert('Please enter a description');
+        return;
+    }
+    
+    if (!category) {
+        e.preventDefault();
+        alert('Please select a category');
+        return;
+    }
+});
+
+function confirmDelete(expenseId, description) {
+    document.getElementById('expenseToDelete').textContent = description;
+    document.getElementById('confirmDeleteBtn').href = `/delete/${expenseId}`;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+{% endblock %}

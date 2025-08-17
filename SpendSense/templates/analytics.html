@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="h3 mb-4">
+            <i class="fas fa-chart-bar me-2"></i>
+            Expense Analytics
+        </h1>
+
+        <!-- Summary Cards -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card bg-primary">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">Total All Time</h5>
+                        <h2 class="mb-0">₹{{ "%.2f"|format(total_all_time) }}</h2>
+                        <small class="text-light">All Expenses</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-info">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">This Month</h5>
+                        <h2 class="mb-0">₹{{ "%.2f"|format(total_this_month) }}</h2>
+                        <small class="text-light">
+                            {% set month_names = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] %}
+                            {{ month_names[current_month] }} {{ current_year }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-success">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">Average Monthly</h5>
+                        <h2 class="mb-0">
+                            {% if monthly_data %}
+                                ₹{{ "%.2f"|format((monthly_data | sum(attribute='total')) / (monthly_data | length)) }}
+                            {% else %}
+                                ₹0.00
+                            {% endif %}
+                        </h2>
+                        <small class="text-light">{{ current_year }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="row mb-4">
+            <!-- Monthly Trend Chart -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Monthly Expenses Trend</h5>
+                        <select class="form-select form-select-sm w-auto" id="yearSelect">
+                            <option value="{{ current_year }}">{{ current_year }}</option>
+                        </select>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="monthlyChart" height="100"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Breakdown -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Category Breakdown</h5>
+                        <select class="form-select form-select-sm w-auto" id="monthSelect">
+                            {% set month_names = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] %}
+                            {% for i in range(1, 13) %}
+                                <option value="{{ i }}" {% if i == current_month %}selected{% endif %}>
+                                    {{ month_names[i] }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Summary Table -->
+        {% if category_data %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Category Summary - Current Month</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Category</th>
+                                <th class="text-end">Amount</th>
+                                <th class="text-end">Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set total_category = category_data | sum(attribute='total') %}
+                            {% for item in category_data %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ item.category }}</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <strong>₹{{ "%.2f"|format(item.total) }}</strong>
+                                    </td>
+                                    <td class="text-end">
+                                        {{ "%.1f"|format((item.total / total_category * 100) if total_category > 0 else 0) }}%
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recent Expenses -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Recent Expenses</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_expenses %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for expense in recent_expenses %}
+                                    <tr>
+                                        <td>{{ expense.date.strftime('%m/%d') }}</td>
+                                        <td>{{ expense.description }}</td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ expense.category }}</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <strong>₹{{ "%.2f"|format(expense.amount) }}</strong>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-primary">
+                            View All Expenses
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                        <h5>No expenses to analyze</h5>
+                        <p class="text-muted">Add some expenses to see your analytics here.</p>
+                        <a href="{{ url_for('add_expense') }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i>
+                            Add Expense
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+<script>
+// Initialize charts when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCharts();
+    
+    // Event listeners for chart updates
+    document.getElementById('yearSelect').addEventListener('change', function() {
+        updateMonthlyChart(this.value);
+    });
+    
+    document.getElementById('monthSelect').addEventListener('change', function() {
+        updateCategoryChart({{ current_year }}, this.value);
+    });
+});
+</script>
+{% endblock %}
